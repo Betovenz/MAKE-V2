@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MAKE V2 · 20-Component Integrated Production Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- External Open-Source Engines (with built-in resilient engines in engines.js) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="https://unpkg.com/zdog@1/dist/zdog.dist.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.2/anime.min.js" defer></script>
+  <script src="https://unpkg.com/konva@9.3.6/konva.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/planck-js@0.3.31/dist/planck.min.js" defer></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP HEADER: Brand + 6-Stage Pipeline Stepper + Global Actions -->
+    <header class="topbar">
+      <div class="brand-cluster">
+        <div class="brand-logo">M2</div>
+        <div class="brand-text">
+          <div class="brand-title">MAKE <span>V2</span> <small class="badge-20">20 ENGINES</small></div>
+          <div class="brand-sub">Animation · Shaders · Characters · Audio · Export</div>
+        </div>
+      </div>
+
+      <!-- 6-Stage Pipeline Bar: Brief -> Layout -> Animate -> Polish -> Render -> Publish -->
+      <nav class="pipeline-stepper" id="pipeline-stepper" aria-label="Production Pipeline">
+        <button class="step-btn active" data-stage="brief">
+          <span class="step-num">01</span>
+          <span class="step-label">Brief</span>
+          <small>Script &amp; Setup</small>
+        </button>
+        <span class="step-arrow">→</span>
+        <button class="step-btn" data-stage="layout">
+          <span class="step-num">02</span>
+          <span class="step-label">Layout</span>
+          <small>Konva · Pencil2D · Zdog</small>
+        </button>
+        <span class="step-arrow">→</span>
+        <button class="step-btn" data-stage="animate">
+          <span class="step-num">03</span>
+          <span class="step-label">Animate</span>
+          <small>Remotion · Three · ozz · Planck</small>
+        </button>
+        <span class="step-arrow">→</span>
+        <button class="step-btn" data-stage="polish">
+          <span class="step-num">04</span>
+          <span class="step-label">Polish</span>
+          <small>Filament · regl · MeloTTS · RNNoise</small>
+        </button>
+        <span class="step-arrow">→</span>
+        <button class="step-btn" data-stage="render">
+          <span class="step-num">05</span>
+          <span class="step-label">Render</span>
+          <small>OBS Studio · OpenRV</small>
+        </button>
+        <span class="step-arrow">→</span>
+        <button class="step-btn" data-stage="publish">
+          <span class="step-num">06</span>
+          <span class="step-label">Publish</span>
+          <small>Mediabunny · FFmpeg</small>
+        </button>
+      </nav>
+
+      <div class="top-actions">
+        <button class="ghost-btn" id="btn-architecture-modal" title="View all 20 integrated components & repositories">
+          <span>❖</span> 20-Stack Matrix
+        </button>
+        <button class="ghost-btn" id="btn-settings-modal" title="API Keys & Studio Configuration">
+          <span>⚙</span> Settings
+        </button>
+        <button class="cta-btn" id="btn-quick-publish">
+          <span>⚡</span> Quick Render &amp; Export
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN WORKSPACE GRID: Left (20-Component Hub) | Center (Viewport + Timeline) | Right (Stage & Engine Inspector) -->
+    <div class="workspace-grid">
+      <!-- LEFT SIDEBAR: 20 Components Registry & Layer Toggles -->
+      <aside class="left-dock">
+        <div class="dock-header">
+          <div>
+            <span class="kicker">INTEGRATED STACK</span>
+            <h3>20 Components</h3>
+          </div>
+          <span class="active-counter" id="active-engines-count">20/20 ON</span>
+        </div>
+
+        <div class="pillar-tabs" id="pillar-tabs">
+          <button class="pillar-tab active" data-pillar="all">All</button>
+          <button class="pillar-tab" data-pillar="Animation">Anim</button>
+          <button class="pillar-tab" data-pillar="Shaders">Shader</button>
+          <button class="pillar-tab" data-pillar="Characters">Char</button>
+          <button class="pillar-tab" data-pillar="Audio">Audio</button>
+          <button class="pillar-tab" data-pillar="Export">Export</button>
+        </div>
+
+        <div class="component-list" id="component-sidebar-list">
+          <!-- Populated dynamically by app.js with all 20 components -->
+        </div>
+
+        <div class="dock-footer">
+          <div class="sys-telemetry">
+            <div><span class="dot live"></span> FFmpeg: <b id="sys-ffmpeg-badge">Ready</b></div>
+            <div><span class="dot live"></span> WebGL2 / AudioContext: <b>Active</b></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE: Composite Viewport + Scopes + Master Timeline -->
+      <main class="center-stage">
+        <!-- Viewport Toolbar -->
+        <div class="viewport-toolbar">
+          <div class="vp-left">
+            <span class="vp-badge" id="vp-stage-badge">STAGE 01 · BRIEF</span>
+            <select id="vp-aspect" class="mini-select" title="Composition Aspect Ratio">
+              <option value="16:9" selected>16:9 Landscape (1280×720)</option>
+              <option value="9:16">9:16 Vertical Shorts (720×1280)</option>
+              <option value="1:1">1:1 Square (960×960)</option>
+            </select>
+            <select id="vp-fps" class="mini-select" title="Remotion Master FPS">
+              <option value="24">24 FPS (Cinema)</option>
+              <option value="30" selected>30 FPS (Broadcast)</option>
+              <option value="60">60 FPS (Ultra)</option>
+            </select>
+          </div>
+
+          <div class="vp-center">
+            <button class="tool-pill" id="toggle-pencil-draw" title="05 Pencil2D Interactive Hand-Drawn Mode">
+              ✏ Pencil2D Draw: <b>OFF</b>
+            </button>
+            <button class="tool-pill" id="toggle-openrv-wipe" title="18 OpenRV A/B Split Wipe Comparison">
+              ◧ OpenRV Wipe: <b>OFF</b>
+            </button>
+            <button class="tool-pill" id="toggle-obs-dual" title="17 OBS Studio Preview/Program Dual Monitor">
+              ⊞ OBS Studio Mode: <b>OFF</b>
+            </button>
+            <button class="tool-pill" id="btn-physics-burst" title="10 Planck.js Trigger Rigid-Body Physics Impulse">
+              💥 Planck Physics Burst
+            </button>
+          </div>
+
+          <div class="vp-right">
+            <span class="fps-meter" id="fps-meter">60.0 FPS</span>
+          </div>
+        </div>
+
+        <!-- Viewport Canvas Container -->
+        <div class="viewport-stage-wrap" id="viewport-stage-wrap">
+          <!-- OBS Preview Monitor (Shown when OBS Studio Mode is toggled ON) -->
+          <div class="obs-preview-pane hidden" id="obs-preview-pane">
+            <div class="monitor-label">17 OBS STUDIO · PREVIEW (NEXT SCENE)</div>
+            <canvas id="obs-preview-canvas" width="640" height="360"></canvas>
+            <div class="obs-tbar-wrap">
+              <button class="mini-btn" id="obs-cut-btn">CUT</button>
+              <input type="range" id="obs-tbar" min="0" max="100" value="0" title="OBS T-Bar Transition">
+              <button class="mini-btn" id="obs-auto-btn">AUTO FADE</button>
+            </div>
+          </div>
+
+          <!-- Primary Composite Canvas (Remotion + regl + Three.js + Filament + ozz + Planck + Konva + Zdog + Pencil2D + OpenRV) -->
+          <div class="canvas-frame" id="canvas-frame">
+            <div class="monitor-label hidden" id="obs-program-label">17 OBS STUDIO · PROGRAM (LIVE OUTPUT)</div>
+            <canvas id="master-canvas" width="1280" height="720"></canvas>
+            <!-- Hidden offscreen canvases for WebGL Shader (11 regl + 12 WebGL Noise) & 3D (07 Three.js + 08 Filament) -->
+            <canvas id="webgl-shader-canvas" width="640" height="360" class="offscreen-canvas"></canvas>
+            <canvas id="three-3d-canvas" width="640" height="360" class="offscreen-canvas"></canvas>
+            <div id="konva-offscreen-container" class="offscreen-canvas"></div>
+            <video id="obs-capture-video" autoplay muted playsinline class="offscreen-canvas"></video>
+
+            <!-- HUD Overlay Badges -->
+            <div class="viewport-hud-top">
+              <span class="hud-chip">01 Remotion <b id="hud-frame">F:000</b></span>
+              <span class="hud-chip">07 Three.js + 08 Filament PBR</span>
+              <span class="hud-chip">09 ozz: <b id="hud-ozz-clip">Dance</b></span>
+              <span class="hud-chip">11 regl + 12 Simplex Noise</span>
+              <span class="hud-chip">13 meshopt: <b id="hud-mesh-tris">10.1k tris</b></span>
+            </div>
+
+            <!-- OpenRV Wipe Handle -->
+            <div class="openrv-wipe-line hidden" id="openrv-wipe-line" style="left:50%">
+              <span class="wipe-tag-left">A · Raw / Wireframe</span>
+              <span class="wipe-handle">⇔ 18 OpenRV</span>
+              <span class="wipe-tag-right">B · Final Graded PBR</span>
+            </div>
+          </div>
+
+          <!-- OpenRV Live Scopes Strip (RGB Parade + Luma Waveform + Audio VU Meter) -->
+          <div class="scopes-dock" id="scopes-dock">
+            <div class="scope-box">
+              <div class="scope-title"><span>18 OpenRV · RGB Parade &amp; Luma Scope</span><small id="scope-ev-readout">EV +0.0 · γ 1.00</small></div>
+              <canvas id="openrv-scope-canvas" width="260" height="90"></canvas>
+            </div>
+            <div class="scope-box">
+              <div class="scope-title"><span>14 MeloTTS · 15 RNNoise · 16 Rubber Band</span><small id="audio-vad-readout">VAD 94% · SNR +32.4dB</small></div>
+              <canvas id="audio-wave-canvas" width="260" height="90"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transport & J/K/L Shuttle Bar -->
+        <div class="transport-bar">
+          <div class="transport-controls">
+            <button class="tr-btn" id="btn-frame-start" title="Jump to Start (Home)">⏮</button>
+            <button class="tr-btn" id="btn-frame-prev" title="Previous Frame (,)">⏴</button>
+            <button class="tr-btn play-btn" id="btn-play-pause" title="Play / Pause (Space)">▶</button>
+            <button class="tr-btn" id="btn-frame-next" title="Next Frame (.)">⏵</button>
+            <button class="tr-btn" id="btn-frame-end" title="Jump to End">⏭</button>
+            <span class="shuttle-pill" id="shuttle-status" title="18 OpenRV J/K/L Shuttle Speed">J/K/L · 1.0x</span>
+          </div>
+
+          <div class="timecode-cluster">
+            <span class="tc-main" id="tc-display">00:00:00:00</span>
+            <span class="tc-frames" id="frame-display">Frame 0 / 360</span>
+          </div>
+
+          <div class="scene-pills" id="scene-quick-pills">
+            <!-- Populated with active scenes -->
+          </div>
+        </div>
+
+        <!-- Master Multi-Track Timeline (01 Remotion + 02 Anime.js + 03 Scene.js + 05 Pencil2D + Audio) -->
+        <div class="timeline-panel">
+          <div class="timeline-ruler-wrap">
+            <div class="track-label-header">TIMELINE TRACKS (20 ENGINES)</div>
+            <div class="timeline-scrubber-area" id="timeline-scrubber-area">
+              <input type="range" id="master-scrubber" min="0" max="360" value="0" step="1">
+              <div class="ruler-ticks" id="ruler-ticks"></div>
+            </div>
+          </div>
+
+          <div class="timeline-tracks" id="timeline-tracks">
+            <div class="tl-track" data-stage="brief">
+              <div class="tl-track-name"><span class="dot c-anim"></span> 01 Remotion · Sequence</div>
+              <div class="tl-track-lane" id="lane-remotion"></div>
+            </div>
+            <div class="tl-track" data-stage="animate">
+              <div class="tl-track-name"><span class="dot c-anim"></span> 02 Anime.js · 03 Scene.js</div>
+              <div class="tl-track-lane">
+                <div class="tl-clip clip-anime" style="left:0%;width:100%">Stagger Typography + Keyframes (0% → 25% → 50% → 75% → 100%)</div>
+              </div>
+            </div>
+            <div class="tl-track" data-stage="layout">
+              <div class="tl-track-name"><span class="dot c-layout"></span> 04 Konva · 05 Pencil2D · 06 Zdog</div>
+              <div class="tl-track-lane" id="lane-pencil-cels"></div>
+            </div>
+            <div class="tl-track" data-stage="animate">
+              <div class="tl-track-name"><span class="dot c-char"></span> 09 ozz-animation · 10 Planck.js</div>
+              <div class="tl-track-lane">
+                <div class="tl-clip clip-char" style="left:0%;width:100%" id="tl-ozz-label">Skeletal Rig: Dance Cycle + Box2D Rigid Bodies</div>
+              </div>
+            </div>
+            <div class="tl-track" data-stage="polish">
+              <div class="tl-track-name"><span class="dot c-shader"></span> 07 Three · 08 Filament · 11 regl · 12 Noise · 13 meshopt</div>
+              <div class="tl-track-lane">
+                <div class="tl-clip clip-shader" style="left:0%;width:100%" id="tl-shader-label">Simplex GLSL Shader + Filament PBR Metallic-Roughness</div>
+              </div>
+            </div>
+            <div class="tl-track" data-stage="polish">
+              <div class="tl-track-name"><span class="dot c-audio"></span> 14 MeloTTS · 15 RNNoise · 16 Rubber Band</div>
+              <div class="tl-track-lane">
+                <div class="tl-clip clip-audio" style="left:0%;width:100%" id="tl-audio-label">Voiceover Master Track · Ready to Synthesize</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- RIGHT DOCK: Stage-Specific Controls & 20-Component Deep Inspector -->
+      <aside class="right-dock">
+        <div class="inspector-header">
+          <div>
+            <span class="kicker" id="inspector-stage-kicker">STAGE 01 OF 06</span>
+            <h2 id="inspector-stage-title">01 · Brief &amp; Storyboard</h2>
+          </div>
+          <div class="stage-nav-btns">
+            <button class="mini-btn" id="btn-prev-stage" title="Previous Pipeline Stage">← Prev</button>
+            <button class="mini-btn primary" id="btn-next-stage" title="Next Pipeline Stage">Next →</button>
+          </div>
+        </div>
+
+        <div class="inspector-scroll" id="inspector-scroll">
+          <!-- ==================== STAGE 01: BRIEF ==================== -->
+          <section class="stage-pane" id="pane-brief">
+            <div class="inspector-card highlight-card">
+              <div class="card-head">
+                <span class="comp-tag">DIRECTOR BRIEF</span>
+                <h4>Project Concept &amp; AI Script</h4>
+              </div>
+              <label class="field">
+                <span>Topic / Production Concept</span>
+                <textarea id="brief-topic" rows="2" placeholder="e.g. Cyberpunk Autonomous Creative Studio">MAKE V2: Next-Gen 20-Engine Creative Studio</textarea>
+              </label>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Visual Direction</span>
+                  <select id="brief-style">
+                    <option value="Neo-Cinema 3D + Motion Graphics">Neo-Cinema 3D + Motion</option>
+                    <option value="Cyberpunk Synthwave Shader">Cyberpunk Synthwave</option>
+                    <option value="Playful Pseudo-3D & Cel Sketch">Playful Zdog + Pencil2D</option>
+                    <option value="High-Contrast Product Reveal">Product Reveal PBR</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Primary Language (14 MeloTTS)</span>
+                  <select id="brief-lang">
+                    <option value="TH" selected>ภาษาไทย (Thai)</option>
+                    <option value="EN">English (US)</option>
+                    <option value="JP">日本語 (Japanese)</option>
+                    <option value="ES">Español (Spanish)</option>
+                    <option value="ZH">中文 (Mandarin)</option>
+                    <option value="KO">한국어 (Korean)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Target Duration (sec)</span>
+                  <input type="number" id="brief-duration" min="4" max="60" value="12">
+                </label>
+                <label class="field">
+                  <span>Color Accent</span>
+                  <input type="color" id="brief-accent-color" value="#6366f1">
+                </label>
+              </div>
+              <button class="action-btn full" id="btn-generate-brief">
+                <span>✦</span> Generate 4-Scene Production Brief &amp; Cues
+              </button>
+            </div>
+
+            <div class="inspector-card">
+              <div class="card-head">
+                <span class="comp-tag">01 Remotion Sequences</span>
+                <h4>Scene Breakdown (Editable)</h4>
+              </div>
+              <div id="brief-scenes-list" class="scenes-editor-list">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== STAGE 02: LAYOUT ==================== -->
+          <section class="stage-pane hidden" id="pane-layout">
+            <!-- 04 Konva -->
+            <div class="inspector-card" id="card-comp-04">
+              <div class="card-head">
+                <span class="comp-tag">04 Konva</span>
+                <a href="https://github.com/konvajs/konva" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Layered 2D Graphics &amp; Lower-Thirds</h4>
+              <label class="field">
+                <span>Headline Overlay Text</span>
+                <input type="text" id="konva-headline" value="MAKE V2 · UNIFIED PIPELINE">
+              </label>
+              <label class="field">
+                <span>Sub-Caption / Badge Text</span>
+                <input type="text" id="konva-subtext" value="Brief → Layout → Animate → Polish → Render → Publish">
+              </label>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Card Layout Theme</span>
+                  <select id="konva-theme">
+                    <option value="glass">Cyber Glass Lower-Third</option>
+                    <option value="broadcast">Broadcast Split Banner</option>
+                    <option value="minimal">Minimal Corner Pill</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>2D Layer Scale (<b id="val-konva-scale">1.00</b>x)</span>
+                  <input type="range" id="konva-scale" min="0.6" max="1.4" step="0.05" value="1.0">
+                </label>
+              </div>
+            </div>
+
+            <!-- 05 Pencil2D -->
+            <div class="inspector-card" id="card-comp-05">
+              <div class="card-head">
+                <span class="comp-tag">05 Pencil2D</span>
+                <a href="https://github.com/pencil2d/pencil" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Hand-Drawn Cel Animation &amp; Onion Skin</h4>
+              <p class="card-desc">Draw directly over the viewport canvas across 8 looping hand-drawn cel frames.</p>
+              <div class="btn-row">
+                <button class="action-btn" id="btn-pencil-toggle-panel">✏ Enable Viewport Drawing</button>
+                <button class="ghost-btn" id="btn-pencil-clear-cel">Clear Cel</button>
+                <button class="ghost-btn" id="btn-pencil-preset">⚡ Add FX Sparks</button>
+              </div>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Brush Color</span>
+                  <input type="color" id="pencil-color" value="#38bdf8">
+                </label>
+                <label class="field">
+                  <span>Brush Size (<b id="val-pencil-size">5</b>px)</span>
+                  <input type="range" id="pencil-size" min="2" max="24" value="5">
+                </label>
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="pencil-onion-skin" checked>
+                <span>Enable Onion Skinning (Prev Cel Red / Next Cel Cyan)</span>
+              </label>
+            </div>
+
+            <!-- 06 Zdog -->
+            <div class="inspector-card" id="card-comp-06">
+              <div class="card-head">
+                <span class="comp-tag">06 Zdog</span>
+                <a href="https://github.com/metafizzy/zdog" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Playful Pseudo-3D Illustrations</h4>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Zdog Model Rig</span>
+                  <select id="zdog-model">
+                    <option value="mascot" selected>Orbital Bot Mascot</option>
+                    <option value="prism">Isometric Star Ring</option>
+                    <option value="camera">Cinema Camera Gizmo</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Spin Speed (<b id="val-zdog-speed">1.2</b>x)</span>
+                  <input type="range" id="zdog-speed" min="0" max="3" step="0.1" value="1.2">
+                </label>
+              </div>
+              <label class="field">
+                <span>Stroke Thickness (<b id="val-zdog-stroke">14</b>)</span>
+                <input type="range" id="zdog-stroke" min="4" max="28" value="14">
+              </label>
+            </div>
+          </section>
+
+          <!-- ==================== STAGE 03: ANIMATE ==================== -->
+          <section class="stage-pane hidden" id="pane-animate">
+            <!-- 01 Remotion + 02 Anime.js + 03 Scene.js -->
+            <div class="inspector-card" id="card-comp-01">
+              <div class="card-head">
+                <span class="comp-tag">01 Remotion · 02 Anime.js · 03 Scene.js</span>
+                <a href="https://github.com/remotion-dev/remotion" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Timeline Choreography &amp; Keyframe Easing</h4>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>01 Remotion Spring Stiffness</span>
+                  <input type="range" id="remotion-stiffness" min="40" max="240" value="110">
+                </label>
+                <label class="field">
+                  <span>01 Remotion Spring Damping</span>
+                  <input type="range" id="remotion-damping" min="6" max="30" value="14">
+                </label>
+              </div>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>02 Anime.js Easing Curve</span>
+                  <select id="anime-easing">
+                    <option value="easeOutElastic(1, .6)" selected>easeOutElastic</option>
+                    <option value="easeOutExpo">easeOutExpo</option>
+                    <option value="easeInOutBack">easeInOutBack</option>
+                    <option value="spring(1, 80, 10, 0)">Spring Physics</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>03 Scene.js Keyframe Mode</span>
+                  <select id="scenejs-preset">
+                    <option value="kinetic" selected>Kinetic Slide + Glow</option>
+                    <option value="pulse">Harmonic Scale Pulse</option>
+                    <option value="cyberglitch">Cyber Keyframe Step</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <!-- 07 Three.js -->
+            <div class="inspector-card" id="card-comp-07">
+              <div class="card-head">
+                <span class="comp-tag">07 Three.js</span>
+                <a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>3D Scene, Lighting &amp; Camera Rig</h4>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Centerpiece 3D Mesh</span>
+                  <select id="three-geometry">
+                    <option value="torusKnot" selected>Torus Knot (Hero)</option>
+                    <option value="icosahedron">Geodesic Sphere</option>
+                    <option value="octahedron">Crystal Octahedron</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Camera Orbit Behaviour</span>
+                  <select id="three-cam-mode">
+                    <option value="orbit" selected>Smooth 360° Orbit</option>
+                    <option value="dolly">Cinematic Dolly Push</option>
+                    <option value="crane">Hero Low-Angle Crane</option>
+                  </select>
+                </label>
+              </div>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Camera FOV (<b id="val-three-fov">45</b>°)</span>
+                  <input type="range" id="three-fov" min="25" max="85" value="45">
+                </label>
+                <label class="field">
+                  <span>Key Light Intensity (<b id="val-three-light">2.2</b>)</span>
+                  <input type="range" id="three-light" min="0.5" max="5.0" step="0.1" value="2.2">
+                </label>
+              </div>
+            </div>
+
+            <!-- 09 ozz-animation -->
+            <div class="inspector-card" id="card-comp-09">
+              <div class="card-head">
+                <span class="comp-tag">09 ozz-animation</span>
+                <a href="https://github.com/guillaumeblanc/ozz-animation" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Skeletal Character Rig &amp; Blend Tree</h4>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Active Animation Clip</span>
+                  <select id="ozz-clip">
+                    <option value="dance" selected>Cyber Groove Dance</option>
+                    <option value="walk">Walk Cycle (FK/IK)</option>
+                    <option value="run">Sprint Cycle</option>
+                    <option value="wave">Hero Greeting Wave</option>
+                    <option value="jump">Zero-G Jump</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Blend Speed (<b id="val-ozz-speed">1.0</b>x)</span>
+                  <input type="range" id="ozz-speed" min="0.2" max="2.5" step="0.1" value="1.0">
+                </label>
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="ozz-show-bones" checked>
+                <span>Show 15-Joint Skeletal Hierarchy &amp; Bone Gizmos</span>
+              </label>
+            </div>
+
+            <!-- 10 Planck.js -->
+            <div class="inspector-card" id="card-comp-10">
+              <div class="card-head">
+                <span class="comp-tag">10 Planck.js</span>
+                <a href="https://github.com/piqnt/planck.js" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>2D Box2D Physics &amp; Collisions</h4>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Gravity Y (<b id="val-planck-gravity">9.8</b> m/s²)</span>
+                  <input type="range" id="planck-gravity" min="-5" max="25" step="0.5" value="9.8">
+                </label>
+                <label class="field">
+                  <span>Restitution / Bounce (<b id="val-planck-bounce">0.78</b>)</span>
+                  <input type="range" id="planck-bounce" min="0.1" max="0.98" step="0.02" value="0.78">
+                </label>
+              </div>
+              <button class="action-btn full" id="btn-planck-spawn">💥 Spawn Rigid-Body Colliders</button>
+            </div>
+          </section>
+
+          <!-- ==================== STAGE 04: POLISH ==================== -->
+          <section class="stage-pane hidden" id="pane-polish">
+            <!-- 08 Filament PBR -->
+            <div class="inspector-card" id="card-comp-08">
+              <div class="card-head">
+                <span class="comp-tag">08 Filament</span>
+                <a href="https://github.com/google/filament" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Physically Based Rendering (PBR Material)</h4>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Metallic (<b id="val-pbr-metal">0.82</b>)</span>
+                  <input type="range" id="pbr-metallic" min="0" max="1" step="0.02" value="0.82">
+                </label>
+                <label class="field">
+                  <span>Roughness (<b id="val-pbr-rough">0.18</b>)</span>
+                  <input type="range" id="pbr-roughness" min="0.02" max="1" step="0.02" value="0.18">
+                </label>
+              </div>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Clearcoat (<b id="val-pbr-clear">0.90</b>)</span>
+                  <input type="range" id="pbr-clearcoat" min="0" max="1" step="0.05" value="0.90">
+                </label>
+                <label class="field">
+                  <span>Base Albedo Color</span>
+                  <input type="color" id="pbr-color" value="#818cf8">
+                </label>
+              </div>
+            </div>
+
+            <!-- 11 regl + 12 WebGL Noise -->
+            <div class="inspector-card" id="card-comp-11">
+              <div class="card-head">
+                <span class="comp-tag">11 regl · 12 WebGL Noise</span>
+                <a href="https://github.com/ashima/webgl-noise" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Custom WebGL Fragment Shader &amp; Simplex Noise</h4>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>11 regl Shader Program</span>
+                  <select id="regl-preset">
+                    <option value="0" selected>Cyberpunk Simplex Grid</option>
+                    <option value="1">Aurora Borealis Flow</option>
+                    <option value="2">Liquid Plasma Warp</option>
+                    <option value="3">Synthwave Horizon</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>12 Noise Scale (<b id="val-noise-scale">2.8</b>)</span>
+                  <input type="range" id="noise-scale" min="0.5" max="8.0" step="0.1" value="2.8">
+                </label>
+              </div>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>fBm Octaves (<b id="val-noise-octaves">4</b>)</span>
+                  <input type="range" id="noise-octaves" min="1" max="6" step="1" value="4">
+                </label>
+                <label class="field">
+                  <span>Shader Speed (<b id="val-noise-speed">1.0</b>x)</span>
+                  <input type="range" id="noise-speed" min="0.1" max="3.0" step="0.1" value="1.0">
+                </label>
+              </div>
+            </div>
+
+            <!-- 13 meshoptimizer -->
+            <div class="inspector-card" id="card-comp-13">
+              <div class="card-head">
+                <span class="comp-tag">13 meshoptimizer</span>
+                <a href="https://github.com/zeux/meshoptimizer" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>3D LOD Simplification &amp; Vertex Cache</h4>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Target Triangle Ratio (<b id="val-mesh-ratio">65</b>%)</span>
+                  <input type="range" id="mesh-ratio" min="15" max="100" step="5" value="65">
+                </label>
+                <label class="field">
+                  <span>Vertex Quantization</span>
+                  <select id="mesh-quantize">
+                    <option value="12" selected>12-bit Quantized (Fast)</option>
+                    <option value="16">16-bit Half-Float</option>
+                  </select>
+                </label>
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="mesh-wireframe">
+                <span>Inspect Optimized Mesh Topology (Wireframe Overlay)</span>
+              </label>
+              <div class="telemetry-box" id="meshopt-stats">
+                ACMR: <b>0.66</b> · Overdraw: <b>1.16x</b> · VRAM Saved: <b>68.4%</b>
+              </div>
+            </div>
+
+            <!-- 14 MeloTTS + 15 RNNoise + 16 Rubber Band -->
+            <div class="inspector-card highlight-card" id="card-comp-14">
+              <div class="card-head">
+                <span class="comp-tag">14 MeloTTS · 15 RNNoise · 16 Rubber Band</span>
+                <a href="https://github.com/myshell-ai/MeloTTS" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Multilingual Voiceover &amp; Neural DSP Chain</h4>
+              <label class="field">
+                <span>14 MeloTTS Voiceover Script</span>
+                <textarea id="tts-text" rows="2">ก้าวเข้าสู่สตูดิโอ MAKE V2 ที่รวม 20 เอ็นจินแอนิเมชัน เฉดเดอร์ ตัวละคร เสียง และการเรนเดอร์ไว้ในที่เดียว</textarea>
+              </label>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>14 MeloTTS Voice / Language</span>
+                  <select id="tts-lang">
+                    <option value="TH" selected>TH · Thai (Premwadee Neural)</option>
+                    <option value="TH-M">TH · Thai Male (Niwat Neural)</option>
+                    <option value="EN">EN · English US (Aria Neural)</option>
+                    <option value="EN-GB">EN · English UK (Sonia Neural)</option>
+                    <option value="JP">JP · Japanese (Nanami Neural)</option>
+                    <option value="ES">ES · Spanish (Elvira Neural)</option>
+                    <option value="ZH">ZH · Chinese (Xiaoxiao Neural)</option>
+                    <option value="KO">KO · Korean (SunHi Neural)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>15 RNNoise Suppression (<b id="val-rnnoise-db">20</b> dB)</span>
+                  <input type="range" id="rnnoise-db" min="5" max="38" value="20">
+                </label>
+              </div>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>16 Rubber Band Tempo (<b id="val-rb-tempo">1.00</b>x)</span>
+                  <input type="range" id="rb-tempo" min="0.60" max="1.60" step="0.05" value="1.00">
+                </label>
+                <label class="field">
+                  <span>16 Rubber Band Pitch (<b id="val-rb-pitch">0</b> st)</span>
+                  <input type="range" id="rb-pitch" min="-8" max="8" step="1" value="0">
+                </label>
+              </div>
+              <label class="check-row">
+                <input type="checkbox" id="rb-formant" checked>
+                <span>16 Rubber Band Formant Preservation + 15 RNNoise VAD Gate</span>
+              </label>
+              <div class="btn-row">
+                <button class="action-btn" id="btn-synthesize-tts">🎙 14 Synthesize Voiceover</button>
+                <button class="ghost-btn" id="btn-process-audio">✨ 15+16 Run RNNoise &amp; Rubber Band</button>
+              </div>
+              <audio id="studio-audio-player" controls class="audio-player"></audio>
+              <div class="telemetry-box" id="audio-dsp-status">
+                Audio Chain Ready · MeloTTS → RNNoise (afftdn) → Rubber Band (librubberband)
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== STAGE 05: RENDER ==================== -->
+          <section class="stage-pane hidden" id="pane-render">
+            <!-- 17 OBS Studio -->
+            <div class="inspector-card" id="card-comp-17">
+              <div class="card-head">
+                <span class="comp-tag">17 OBS Studio</span>
+                <a href="https://github.com/obsproject/obs-studio" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Screen Capture, Studio Mode &amp; OBS WebSocket</h4>
+              <p class="card-desc">Capture live desktop/window feed into the composition or bridge with OBS Studio WebSocket v5.</p>
+              <div class="btn-row">
+                <button class="action-btn" id="btn-obs-screen-capture">🖥 Capture Screen / Window</button>
+                <button class="ghost-btn" id="btn-obs-webcam">📷 Webcam Layer</button>
+              </div>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>OBS WebSocket URL</span>
+                  <input type="text" id="obs-ws-url" value="ws://127.0.0.1:4455">
+                </label>
+                <label class="field">
+                  <span>OBS Scene Preset</span>
+                  <select id="obs-scene-select">
+                    <option value="Program Composite">Scene 1: Full Composite</option>
+                    <option value="3D Hero Only">Scene 2: 3D + Shaders</option>
+                    <option value="Screen + PiP">Scene 3: Capture + PiP Rig</option>
+                  </select>
+                </label>
+              </div>
+              <div class="btn-row">
+                <button class="ghost-btn full" id="btn-obs-ws-connect">🔌 Connect OBS WebSocket (ws://127.0.0.1:4455)</button>
+              </div>
+              <div class="telemetry-box" id="obs-status-box">
+                Studio Mode Ready · Toggle "⊞ OBS Studio Mode" in top bar for Dual Preview/Program monitors
+              </div>
+            </div>
+
+            <!-- 18 OpenRV -->
+            <div class="inspector-card" id="card-comp-18">
+              <div class="card-head">
+                <span class="comp-tag">18 OpenRV</span>
+                <a href="https://github.com/AcademySoftwareFoundation/OpenRV" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Shot Review, Color Grading &amp; A/B Wipe</h4>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Exposure (<b id="val-rv-exposure">0.0</b> EV)</span>
+                  <input type="range" id="rv-exposure" min="-2.0" max="2.0" step="0.1" value="0.0">
+                </label>
+                <label class="field">
+                  <span>Gamma (<b id="val-rv-gamma">1.00</b> γ)</span>
+                  <input type="range" id="rv-gamma" min="0.5" max="2.2" step="0.05" value="1.00">
+                </label>
+              </div>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>A/B Wipe Split (<b id="val-rv-wipe">50</b>%)</span>
+                  <input type="range" id="rv-wipe-pos" min="5" max="95" value="50">
+                </label>
+                <label class="field">
+                  <span>Review LUT</span>
+                  <select id="rv-lut">
+                    <option value="rec709" selected>Rec.709 Broadcast</option>
+                    <option value="aces">ACES Filmic Cinema</option>
+                    <option value="cyber">Teal &amp; Magenta Grade</option>
+                    <option value="mono">High-Contrast Dailies B&amp;W</option>
+                  </select>
+                </label>
+              </div>
+              <label class="field">
+                <span>Frame Review Note (Pinned to Current Frame)</span>
+                <div class="input-with-btn">
+                  <input type="text" id="rv-note-input" placeholder="e.g. Boost rim light on frame 120">
+                  <button class="mini-btn primary" id="btn-rv-add-note">+ Pin</button>
+                </div>
+              </label>
+              <div id="rv-notes-list" class="notes-list"></div>
+            </div>
+          </section>
+
+          <!-- ==================== STAGE 06: PUBLISH ==================== -->
+          <section class="stage-pane hidden" id="pane-publish">
+            <!-- 19 Mediabunny -->
+            <div class="inspector-card highlight-card" id="card-comp-19">
+              <div class="card-head">
+                <span class="comp-tag">19 Mediabunny</span>
+                <a href="https://github.com/Vanilagy/mediabunny" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>In-Browser Video Processing &amp; Muxing</h4>
+              <p class="card-desc">Captures the deterministic multi-engine canvas + WebAudio master stream in the browser.</p>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Render Duration (sec)</span>
+                  <input type="number" id="mb-duration" min="2" max="30" value="5">
+                </label>
+                <label class="field">
+                  <span>Browser Bitrate</span>
+                  <select id="mb-bitrate">
+                    <option value="8000000" selected>8 Mbps (High Quality)</option>
+                    <option value="12000000">12 Mbps (Studio Master)</option>
+                    <option value="4000000">4 Mbps (Web Fast)</option>
+                  </select>
+                </label>
+              </div>
+              <button class="action-btn full" id="btn-mediabunny-render">
+                <span>🐇</span> 19 Render in Browser with Mediabunny
+              </button>
+              <div class="progress-wrap hidden" id="mb-progress-wrap">
+                <div class="progress-bar" id="mb-progress-bar" style="width:0%"></div>
+              </div>
+              <div class="telemetry-box" id="mb-status-box">
+                Mediabunny Ready · Composites all 20 active engines at 30/60 FPS
+              </div>
+            </div>
+
+            <!-- 20 FFmpeg -->
+            <div class="inspector-card highlight-card" id="card-comp-20">
+              <div class="card-head">
+                <span class="comp-tag">20 FFmpeg</span>
+                <a href="https://github.com/FFmpeg/FFmpeg" target="_blank" rel="noopener" class="gh-link">github ↗</a>
+              </div>
+              <h4>Server-Side Encoding, Compression &amp; Delivery</h4>
+              <p class="card-desc">Transcodes the Mediabunny stream + MeloTTS/RNNoise/RubberBand master audio using local <code>ffmpeg.exe</code>.</p>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>Delivery Container</span>
+                  <select id="ffmpeg-format">
+                    <option value="mp4" selected>MP4 (H.264 / libx264 + AAC)</option>
+                    <option value="webm">WebM (VP9 / libvpx-vp9 + Opus)</option>
+                    <option value="gif">Animated GIF (Lanczos Palette)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Output Resolution</span>
+                  <select id="ffmpeg-res">
+                    <option value="1280x720" selected>1280×720 (HD 720p)</option>
+                    <option value="1920x1080">1920×1080 (Full HD 1080p)</option>
+                    <option value="720x1280">720×1280 (Vertical 9:16)</option>
+                    <option value="960x960">960×960 (Square 1:1)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="field-grid-2">
+                <label class="field">
+                  <span>CRF Quality (<b id="val-ffmpeg-crf">21</b> · Lower=Better)</span>
+                  <input type="range" id="ffmpeg-crf" min="15" max="32" value="21">
+                </label>
+                <label class="field">
+                  <span>Encoder Preset</span>
+                  <select id="ffmpeg-preset">
+                    <option value="ultrafast">ultrafast</option>
+                    <option value="fast" selected>fast (Recommended)</option>
+                    <option value="medium">medium</option>
+                  </select>
+                </label>
+              </div>
+              <button class="cta-btn full" id="btn-ffmpeg-encode">
+                <span>🎬</span> 19+20 Full Pipeline Render &amp; FFmpeg Master Export
+              </button>
+              <pre class="ffmpeg-log" id="ffmpeg-log-box">FFmpeg 6.1.1-essentials ready (--enable-libx264 --enable-libvpx --enable-librubberband)</pre>
+              <div id="export-downloads-list" class="exports-list"></div>
+            </div>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- MODAL: 20-Component Architecture Matrix -->
+  <div class="modal-backdrop hidden" id="modal-architecture">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <div>
+          <span class="kicker">COMPLETE INTEGRATION MATRIX</span>
+          <h2>20 Integrated Components · Brief → Layout → Animate → Polish → Render → Publish</h2>
+        </div>
+        <button class="close-btn" data-close="modal-architecture">✕</button>
+      </div>
+      <div class="matrix-grid" id="architecture-matrix-grid">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Settings (Gemini API, Pixabay API, OBS WebSocket) -->
+  <div class="modal-backdrop hidden" id="modal-settings">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <span class="kicker">STUDIO CONFIGURATION</span>
+          <h2>API Keys &amp; Local Services</h2>
+        </div>
+        <button class="close-btn" data-close="modal-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="card-desc">Keys are stored locally in <code>.env</code> (and automatically inherited from Make VSO if configured). All 20 engines also work 100% locally offline.</p>
+        <label class="field">
+          <span>Google Gemini API Key (Optional · AI Brief &amp; Script Director)</span>
+          <input type="password" id="set-gemini-key" placeholder="Paste GEMINI_API_KEY">
+        </label>
+        <label class="field">
+          <span>Pixabay API Key (Optional · Stock Media)</span>
+          <input type="password" id="set-pixabay-key" placeholder="Paste PIXABAY_API_KEY">
+        </label>
+        <label class="field">
+          <span>OBS Studio WebSocket URL (Component 17)</span>
+          <input type="text" id="set-obs-url" value="ws://127.0.0.1:4455">
+        </label>
+        <div class="modal-actions">
+          <span id="settings-save-status" class="card-desc">Ready</span>
+          <button class="cta-btn" id="btn-save-settings">Save Configuration</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="/engines.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>
